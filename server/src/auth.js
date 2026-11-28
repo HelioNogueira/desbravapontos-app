@@ -24,7 +24,7 @@ function generateToken(user) {
       is_platform_admin: Boolean(user.is_platform_admin)
     },
     JWT_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '30d' }
   );
 }
 

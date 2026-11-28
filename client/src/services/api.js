@@ -50,7 +50,10 @@ export async function apiRequest(endpoint, options = {}) {
 
     if (!response.ok) {
       const errorMsg = data.error || data.message || `Erro na requisição (${response.status})`;
-      throw new Error(errorMsg);
+      const err = new Error(errorMsg);
+      err.status = response.status;
+      err.code = data.code;
+      throw err;
     }
 
     return data;

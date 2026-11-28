@@ -4,74 +4,119 @@ import { api } from '../services/api';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(null);
-  const [club, setClub] = useState(null);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('desbravapontos_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch (_) {
+      return null;
+    }
+  });
+  const [club, setClub] = useState(() => {
+    try {
+      const saved = localStorage.getItem('desbravapontos_club');
+      return saved ? JSON.parse(saved) : null;
+    } catch (_) {
+      return null;
+    }
+  });
   const [token, setToken] = useState(localStorage.getItem('desbravapontos_token') || null);
   const [loading, setLoading] = useState(true);
 
-  // Carregar usuário logado inicial
+  const persistSession = (nextToken, nextUser, nextClub = undefined) => {
+    if (nextToken) localStorage.setItem('desbravapontos_token', nextToken);
+    if (nextUser) localStorage.setItem('desbravapontos_user', JSON.stringify(nextUser));
+    if (nextClub !== undefined) {
+      if (nextClub) localStorage.setItem('desbravapontos_club', JSON.stringify(nextClub));
+      else localStorage.removeItem('desbravapontos_club');
+    }
+  };
+
+  // Carregar usuário logado inicial (sem deslogar se o servidor estiver acordando da hibernação)
   useEffect(() => {
-    async function loadUser() {
+    let cancelled = false;
+    let retryTimer = null;
+
+    async function loadUser(attempt = 1) {
       if (!token) {
         setLoading(false);
         return;
       }
       try {
         const data = await api.getMe();
+        if (cancelled) return;
         setUser(data.user);
         setClub(data.club || null);
-      } catch (err) {
-        console.warn('Sessão expirada:', err);
-        logout();
-      } finally {
+        persistSession(null, data.user, data.club || null);
         setLoading(false);
+      } catch (err) {
+        if (cancelled) return;
+        // Só desloga se o servidor respondeu explicitamente 401 ou 403 (token inválido/usuário bloqueado)
+        if (err.status === 401 || err.status === 403) {
+          console.warn('Sessão inválida/expirada:', err.message);
+          logout();
+          setLoading(false);
+        } else if (attempt < 4) {
+          // Servidor acordando da hibernação (502/503/timeout): mantém token e tenta novamente
+          retryTimer = setTimeout(() => loadUser(attempt + 1), 3000);
+        } else {
+          setLoading(false);
+        }
       }
     }
-    loadUser();
+
+    loadUser(1);
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [token]);
 
   const login = async (email, password) => {
     const data = await api.login(email, password);
-    localStorage.setItem('desbravapontos_token', data.token);
     setToken(data.token);
     setUser(data.user);
+    persistSession(data.token, data.user);
     try {
       const me = await api.getMe();
       setClub(me.club || null);
+      persistSession(null, me.user || data.user, me.club || null);
     } catch (_) {}
     return data.user;
   };
 
   const register = async (userData) => {
     const data = await api.register(userData);
-    localStorage.setItem('desbravapontos_token', data.token);
     setToken(data.token);
     setUser(data.user);
+    persistSession(data.token, data.user);
     try {
       const me = await api.getMe();
       setClub(me.club || null);
+      persistSession(null, me.user || data.user, me.club || null);
     } catch (_) {}
     return data.user;
   };
 
   const registerClub = async (clubData) => {
     const data = await api.registerClub(clubData);
-    localStorage.setItem('desbravapontos_token', data.token);
     setToken(data.token);
     setUser(data.user);
     setClub(data.club || null);
+    persistSession(data.token, data.user, data.club || null);
     return data;
   };
 
   const loginWithGoogle = async (googlePayload) => {
     const data = await api.loginWithGoogle(googlePayload);
     if (data.token && data.user) {
-      localStorage.setItem('desbravapontos_token', data.token);
       setToken(data.token);
       setUser(data.user);
+      persistSession(data.token, data.user);
       try {
         const me = await api.getMe();
         setClub(me.club || null);
+        persistSession(null, me.user || data.user, me.club || null);
       } catch (_) {}
     }
     return data;
@@ -79,6 +124,8 @@ export function AuthProvider({ children }) {
 
   const logout = () => {
     localStorage.removeItem('desbravapontos_token');
+    localStorage.removeItem('desbravapontos_user');
+    localStorage.removeItem('desbravapontos_club');
     setToken(null);
     setUser(null);
     setClub(null);
