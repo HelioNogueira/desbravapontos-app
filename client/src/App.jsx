@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Component } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import Navbar from './components/Navbar';
@@ -15,6 +15,41 @@ import TeamsPage from './pages/TeamsPage';
 import AwardPointsPage from './pages/AwardPointsPage';
 import AdminPage from './pages/AdminPage';
 import MasterPage from './pages/MasterPage';
+
+class PageErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+  componentDidUpdate(prevProps) {
+    if (prevProps.activeTab !== this.props.activeTab && this.state.error) {
+      this.setState({ error: null });
+    }
+  }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="p-6 rounded-3xl bg-red-950/40 border border-red-500/40 text-center space-y-3 my-8">
+          <h3 className="text-lg font-black text-red-300">Ops! Ocorreu um erro nesta aba</h3>
+          <p className="text-xs text-red-200/80 font-mono">{this.state.error?.message || String(this.state.error)}</p>
+          <button
+            onClick={() => {
+              this.setState({ error: null });
+              this.props.onRecover?.();
+            }}
+            className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black"
+          >
+            Voltar ao Painel
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function AppContent() {
   const { user, club, loading, isPlatformAdmin, isClubExpired, logout } = useAuth();
@@ -173,7 +208,11 @@ function AppContent() {
                   Sair da Conta
                 </button>
               </div>
-            ) : renderPage()
+            ) : (
+              <PageErrorBoundary activeTab={activeTab} onRecover={() => handleNavigate('dashboard')}>
+                {renderPage()}
+              </PageErrorBoundary>
+            )
           ) : (
             <div className="flex flex-col items-center justify-center min-h-[60vh] text-center space-y-6 px-4">
               <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-500 to-amber-700 flex items-center justify-center shadow-2xl shadow-amber-500/30 border border-amber-400/40">
