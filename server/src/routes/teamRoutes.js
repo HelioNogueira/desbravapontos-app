@@ -120,21 +120,30 @@ router.put('/:id', authMiddleware, requireRole('superadmin'), async (req, res) =
     if (dup) return res.status(400).json({ error: 'Já existe outra unidade com este nome.' });
   }
 
+  const nextName = (name && name.trim()) ? name.trim() : team.name;
+  const nextColor = color || team.color;
+  const nextIcon = icon || team.icon;
+  const nextMotto = motto !== undefined ? String(motto).trim() : team.motto;
+  const parsedCollective = parseInt(collective_balance, 10);
+  const nextCollective = (collective_balance !== undefined && collective_balance !== null && !isNaN(parsedCollective))
+    ? parsedCollective
+    : team.collective_balance;
+
   await db.run(`
     UPDATE teams
-    SET name = COALESCE(?, name),
-        color = COALESCE(?, color),
-        icon = COALESCE(?, icon),
-        motto = COALESCE(?, motto),
-        collective_balance = COALESCE(?, collective_balance)
+    SET name = ?,
+        color = ?,
+        icon = ?,
+        motto = ?,
+        collective_balance = ?
     WHERE id = ? AND club_id = ?
   `,
-    name ? name.trim() : null,
-    color || null,
-    icon || null,
-    motto !== undefined ? motto.trim() : null,
-    collective_balance !== undefined ? parseInt(collective_balance, 10) : null,
-    teamId,
+    nextName,
+    nextColor,
+    nextIcon,
+    nextMotto,
+    nextCollective,
+    Number(teamId),
     req.clubId
   );
 

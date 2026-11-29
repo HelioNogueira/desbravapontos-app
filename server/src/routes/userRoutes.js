@@ -89,23 +89,29 @@ router.put('/:id', authMiddleware, requireRole('superadmin'), async (req, res) =
   const now = new Date().toISOString();
 
   await withTransaction(async () => {
+    const nextName = (name && name.trim()) ? name.trim() : user.name;
+    const nextEmail = (email && email.trim()) ? email.trim().toLowerCase() : user.email;
+    const nextRole = role || user.role;
+    const nextTeamId = team_id !== undefined ? (team_id ? Number(team_id) : null) : user.team_id;
+    const nextActive = active !== undefined ? (active ? 1 : 0) : user.active;
+
     await db.run(`
       UPDATE users
-      SET name = COALESCE(?, name),
-          email = COALESCE(?, email),
-          role = COALESCE(?, role),
+      SET name = ?,
+          email = ?,
+          role = ?,
           team_id = ?,
-          active = COALESCE(?, active),
+          active = ?,
           updated_at = ?
       WHERE id = ?
     `,
-      name ? name.trim() : null,
-      email ? email.trim().toLowerCase() : null,
-      role || null,
-      team_id !== undefined ? (team_id || null) : user.team_id,
-      active !== undefined ? (active ? 1 : 0) : null,
+      nextName,
+      nextEmail,
+      nextRole,
+      nextTeamId,
+      nextActive,
       now,
-      userId
+      Number(userId)
     );
 
     await logAudit(req.user.id, 'UPDATE_USER', 'users', userId, req.body, req.clubId);

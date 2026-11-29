@@ -5,6 +5,22 @@ const express = require('express');
 const cors = require('cors');
 const { Server: SocketIOServer } = require('socket.io');
 
+// Garantir que erros em rotas async do Express 4 nunca derrubem o servidor (502)
+const Layer = require('express/lib/router/layer');
+const origHandleRequest = Layer.prototype.handle_request;
+Layer.prototype.handle_request = function handle(req, res, next) {
+  const fn = this.handle;
+  if (fn.length > 3) return origHandleRequest.call(this, req, res, next);
+  try {
+    const ret = fn(req, res, next);
+    if (ret && typeof ret.then === 'function') {
+      ret.catch(next);
+    }
+  } catch (err) {
+    next(err);
+  }
+};
+
 const { initDatabase, isPostgres } = require('./db');
 const { seedDatabase } = require('./seed');
 const { startAuctionEngine } = require('./auctionEngine');
@@ -75,6 +91,13 @@ app.use('/api/reset', resetRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/audit', auditRoutes);
 app.use('/api/master', masterRoutes);
+
+// Middleware global de erro para rotas da API (retorna JSON em vez de derrubar o processo)
+app.use('/api', (err, req, res, next) => {
+  console.error('Erro na API:', err);
+  if (res.headersSent) return next(err);
+  res.status(err.status || 500).json({ error: err.message || 'Erro interno no servidor.' });
+});
 
 app.get('/api/health', (req, res) => {
   res.json({
