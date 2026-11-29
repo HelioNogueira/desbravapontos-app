@@ -33,6 +33,10 @@ export default function TeamsPage() {
   const [showCreateTeamModal, setShowCreateTeamModal] = useState(false);
   const [newTeam, setNewTeam] = useState({ name: '', color: '#1e40af', icon: 'Shield', motto: '', collective_balance: 0 });
 
+  // Edit Team Modal
+  const [showEditTeamModal, setShowEditTeamModal] = useState(false);
+  const [editTeam, setEditTeam] = useState({ id: null, name: '', color: '#1e40af', motto: '' });
+
   const loadTeams = async () => {
     try {
       setLoading(true);
@@ -108,6 +112,33 @@ export default function TeamsPage() {
       loadTeams();
     } catch (err) {
       alert(err.message || 'Erro ao criar unidade.');
+    }
+  };
+
+  const handleOpenEditTeam = () => {
+    if (!teamDetails) return;
+    setEditTeam({
+      id: teamDetails.id,
+      name: teamDetails.name || '',
+      color: teamDetails.color || '#1e40af',
+      motto: teamDetails.motto || ''
+    });
+    setShowEditTeamModal(true);
+  };
+
+  const handleEditTeam = async (e) => {
+    e.preventDefault();
+    try {
+      await api.updateTeam(editTeam.id, {
+        name: editTeam.name,
+        color: editTeam.color,
+        motto: editTeam.motto
+      });
+      setShowEditTeamModal(false);
+      loadTeams();
+      if (selectedTeam) loadTeamDetails(selectedTeam);
+    } catch (err) {
+      alert(err.message || 'Erro ao editar unidade.');
     }
   };
 
@@ -237,14 +268,25 @@ export default function TeamsPage() {
               )}
 
               {isSuperAdmin && (
-                <button
-                  onClick={handleDeleteTeam}
-                  className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-xs font-semibold text-red-400 border border-red-500/30 transition"
-                  title="Excluir esta unidade"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  Excluir Unidade
-                </button>
+                <>
+                  <button
+                    onClick={handleOpenEditTeam}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-xs font-semibold text-amber-400 border border-amber-500/30 transition"
+                    title="Editar nome, lema ou cor desta unidade"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    Editar Unidade
+                  </button>
+
+                  <button
+                    onClick={handleDeleteTeam}
+                    className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-xs font-semibold text-red-400 border border-red-500/30 transition"
+                    title="Excluir esta unidade"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Excluir Unidade
+                  </button>
+                </>
               )}
             </div>
           </div>
@@ -412,6 +454,67 @@ export default function TeamsPage() {
                   className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl"
                 >
                   Salvar Unidade
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Edição de Unidade */}
+      {showEditTeamModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+            <h3 className="text-lg font-bold text-white mb-1">Editar Unidade</h3>
+            <p className="text-xs text-slate-400 mb-4">Altere o nome, o lema ou a cor sem perder membros ou pontos.</p>
+
+            <form onSubmit={handleEditTeam} className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Nome da Unidade</label>
+                <input
+                  type="text"
+                  required
+                  value={editTeam.name}
+                  onChange={(e) => setEditTeam({ ...editTeam, name: e.target.value })}
+                  placeholder="Ex: Unidade Leão de Judá"
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Lema / Frase da Unidade</label>
+                <input
+                  type="text"
+                  value={editTeam.motto}
+                  onChange={(e) => setEditTeam({ ...editTeam, motto: e.target.value })}
+                  placeholder="Ex: Fortes na fé e leais na missão!"
+                  className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-xs text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">Cor Representativa</label>
+                <input
+                  type="color"
+                  value={editTeam.color}
+                  onChange={(e) => setEditTeam({ ...editTeam, color: e.target.value })}
+                  className="w-full h-10 p-1 bg-slate-800 border border-slate-700 rounded-xl cursor-pointer"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowEditTeamModal(false)}
+                  className="px-4 py-2 rounded-xl text-xs text-slate-400"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl"
+                >
+                  Salvar Alterações
                 </button>
               </div>
             </form>

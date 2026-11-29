@@ -46,6 +46,11 @@ router.get('/:id', authMiddleware, async (req, res) => {
   const team = await db.get('SELECT * FROM teams WHERE id = ? AND club_id = ?', teamId, req.clubId);
   if (!team) return res.status(404).json({ error: 'Equipe não encontrada.' });
 
+  if (name && name.trim()) {
+    const dup = await db.get('SELECT id FROM teams WHERE LOWER(name) = LOWER(?) AND club_id = ? AND id != ?', name.trim(), req.clubId, teamId);
+    if (dup) return res.status(400).json({ error: 'Já existe outra unidade com este nome.' });
+  }
+
   const members = await db.all(`
     SELECT id, name, email, role, points_balance, total_points, avatar, active
     FROM users
@@ -109,6 +114,11 @@ router.put('/:id', authMiddleware, requireRole('superadmin'), async (req, res) =
 
   const team = await db.get('SELECT * FROM teams WHERE id = ? AND club_id = ?', teamId, req.clubId);
   if (!team) return res.status(404).json({ error: 'Equipe não encontrada.' });
+
+  if (name && name.trim()) {
+    const dup = await db.get('SELECT id FROM teams WHERE LOWER(name) = LOWER(?) AND club_id = ? AND id != ?', name.trim(), req.clubId, teamId);
+    if (dup) return res.status(400).json({ error: 'Já existe outra unidade com este nome.' });
+  }
 
   await db.run(`
     UPDATE teams
