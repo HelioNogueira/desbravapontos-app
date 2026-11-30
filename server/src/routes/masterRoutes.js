@@ -199,4 +199,44 @@ router.put('/clubs/:id', authMiddleware, requirePlatformAdmin, async (req, res) 
   });
 });
 
+// DELETE /api/master/clubs/:id
+// Excluir permanentemente um clube e todos os seus dados
+router.delete('/clubs/:id', authMiddleware, requirePlatformAdmin, async (req, res) => {
+  const clubId = Number(req.params.id);
+
+  if (clubId === Number(req.clubId)) {
+    return res.status(400).json({ error: 'Você não pode excluir o clube em que sua conta Master está vinculada.' });
+  }
+
+  const club = await db.get('SELECT * FROM clubs WHERE id = ?', clubId);
+  if (!club) {
+    return res.status(404).json({ error: 'Clube não encontrado.' });
+  }
+
+  try {
+    await withTransaction(async () => {
+      await db.run('DELETE FROM auction_bids WHERE auction_id IN (SELECT id FROM auctions WHERE club_id = ?)', clubId);
+      await db.run('DELETE FROM auction_items WHERE auction_id IN (SELECT id FROM auctions WHERE club_id = ?)', clubId);
+      await db.run('DELETE FROM auctions WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM point_transactions WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM reset_history WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM audit_logs WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM users WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM teams WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM cycles WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM club_settings WHERE club_id = ?', clubId);
+      await db.run('DELETE FROM clubs WHERE id = ?', clubId);
+
+      await logAudit(req.user.id, 'MASTER_DELETE_CLUB', 'clubs', clubId, { name: club.name, join_code: club.join_code }, req.clubId);
+    });
+
+    return res.json({
+      success: true,
+      message: `Clube "${club.name}" (${club.join_code}) excluído permanentemente.`
+    });
+  } catch (err) {
+    return res.status(500).json({ error: err.message || 'Erro ao excluir clube.' });
+  }
+});
+
 module.exports = router;

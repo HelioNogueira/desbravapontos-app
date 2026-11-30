@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import {
   Crown,
   Plus,
@@ -14,10 +15,12 @@ import {
   CalendarPlus,
   Ban,
   Play,
-  DollarSign
+  DollarSign,
+  Trash2
 } from 'lucide-react';
 
 export default function MasterPage() {
+  const { user } = useAuth();
   const [clubs, setClubs] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -106,6 +109,34 @@ export default function MasterPage() {
     const nextStatus = club.status === 'suspended' ? 'active' : 'suspended';
     try {
       const res = await api.setMasterClubStatus(club.id, nextStatus);
+      setFeedback({ error: '', success: res.message });
+      loadClubs();
+    } catch (err) {
+      setFeedback({ error: err.message, success: '' });
+    }
+  };
+
+  const handleDeleteClub = async (club) => {
+    if (!window.confirm(`Tem certeza que deseja EXCLUIR permanentemente o clube "${club.name}" (${club.join_code})? Todos os membros, unidades, pontos e leilões desse clube serão apagados e não poderão ser recuperados.`)) {
+      return;
+    }
+    setFeedback({ error: '', success: '' });
+    try {
+      const res = await api.deleteMasterClub(club.id);
+      setFeedback({ error: '', success: res.message });
+      loadClubs();
+    } catch (err) {
+      setFeedback({ error: err.message, success: '' });
+    }
+  };
+
+  const handleDeleteClub = async (club) => {
+    if (!confirm(`ATENÇÃO: Deseja EXCLUIR PERMANENTEMENTE o clube "${club.name}" (${club.join_code}) e todos os seus membros, pontos e leilões? Essa ação não pode ser desfeita.`)) {
+      return;
+    }
+    setFeedback({ error: '', success: '' });
+    try {
+      const res = await api.deleteMasterClub(club.id);
       setFeedback({ error: '', success: res.message });
       loadClubs();
     } catch (err) {
@@ -433,6 +464,17 @@ export default function MasterPage() {
                     </>
                   )}
                 </button>
+
+                {Number(club.id) !== Number(user?.club_id) && (
+                  <button
+                    onClick={() => handleDeleteClub(club)}
+                    className="px-3.5 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/60 border border-red-500/40 text-red-300 text-xs font-bold flex items-center gap-1.5 transition"
+                    title="Excluir clube permanentemente"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Excluir
+                  </button>
+                )}
               </div>
             </div>
           );

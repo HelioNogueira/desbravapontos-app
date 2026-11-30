@@ -84,6 +84,8 @@ export const api = {
   renewMasterClub: (id, data = { days: 30 }) => apiRequest(`/master/clubs/${id}/renew`, { method: 'PATCH', body: JSON.stringify(data) }),
   setMasterClubStatus: (id, status) => apiRequest(`/master/clubs/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
   updateMasterClub: (id, data) => apiRequest(`/master/clubs/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
+  deleteMasterClub: (id) => apiRequest(`/master/clubs/${id}`, { method: 'DELETE' }),
+  deleteMasterClub: (id) => apiRequest(`/master/clubs/${id}`, { method: 'DELETE' }),
 
   // Dashboard & Stats
   getDashboard: () => apiRequest('/stats/dashboard'),
