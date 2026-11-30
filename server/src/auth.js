@@ -112,9 +112,8 @@ async function authMiddleware(req, res, next) {
       ? await db.get('SELECT id, name, slug, join_code, status, plan_name, monthly_price, expires_at, max_members FROM clubs WHERE id = ?', user.club_id)
       : null;
 
-    const envAdminEmail = (process.env.PLATFORM_ADMIN_EMAIL || '').trim().toLowerCase();
-    const isEnvPlatformAdmin = Boolean(envAdminEmail && user.email && user.email.toLowerCase() === envAdminEmail);
-    const isPlatformAdmin = Boolean(user.is_platform_admin) || isEnvPlatformAdmin;
+    const ownerEmail = (process.env.PLATFORM_ADMIN_EMAIL || 'helionogueira360@gmail.com').trim().toLowerCase();
+    const isPlatformAdmin = Boolean(user.email && user.email.trim().toLowerCase() === ownerEmail);
 
     const grace = !isPlatformAdmin ? getGraceInfo(club) : { isExpired: false, inGracePeriod: false, graceEndsAt: null };
     if (club) {
@@ -125,9 +124,7 @@ async function authMiddleware(req, res, next) {
       club.whatsapp = PLATFORM_WHATSAPP;
     }
 
-    if (isPlatformAdmin) {
-      user.is_platform_admin = 1;
-    }
+    user.is_platform_admin = isPlatformAdmin ? 1 : 0;
 
     req.user = user;
     req.clubId = user.club_id;

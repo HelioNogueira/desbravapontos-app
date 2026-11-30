@@ -409,14 +409,10 @@ async function initDatabase() {
     }
   }
 
-  // Garantir ao menos 1 Platform Admin
-  const hasPlatformAdmin = await db.get('SELECT id FROM users WHERE is_platform_admin = 1 LIMIT 1');
-  if (!hasPlatformAdmin) {
-    const firstSuperAdmin = await db.get("SELECT id FROM users WHERE role = 'superadmin' ORDER BY id ASC LIMIT 1");
-    if (firstSuperAdmin) {
-      await db.run('UPDATE users SET is_platform_admin = 1 WHERE id = ?', firstSuperAdmin.id);
-    }
-  }
+  // Garantir que APENAS o dono da plataforma tenha is_platform_admin = 1
+  const ownerEmail = (process.env.PLATFORM_ADMIN_EMAIL || 'helionogueira360@gmail.com').trim().toLowerCase();
+  await db.run('UPDATE users SET is_platform_admin = 0 WHERE LOWER(email) != ?', ownerEmail);
+  await db.run('UPDATE users SET is_platform_admin = 1 WHERE LOWER(email) = ?', ownerEmail);
 
   // Ciclo padrão ativo para o clube padrão
   const activeCycle = await db.get('SELECT id FROM cycles WHERE is_active = 1 AND club_id = ?', defaultClubId);
