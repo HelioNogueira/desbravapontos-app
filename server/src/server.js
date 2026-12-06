@@ -38,10 +38,66 @@ const auditRoutes = require('./routes/auditRoutes');
 const masterRoutes = require('./routes/masterRoutes');
 
 const app = express();
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 const server = http.createServer(app);
+
+// Headers de Segurança HTTP (anti-Clickjacking, anti-MIME sniffing, etc.)
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Content-Security-Policy', "frame-ancestors 'none';");
+  next();
+});
+
+// Rate Limiter leve em memória (proteção contra força bruta, bots e flood)
+function createRateLimiter({ windowMs, max, message }) {
+  const hits = new Map();
+  setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of hits.entries()) {
+      if (now > v.resetAt) hits.delete(k);
+    }
+  }, Math.min(windowMs, 60000)).unref();
+
+  return (req, res, next) => {
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const now = Date.now();
+    const record = hits.get(ip);
+    if (!record || now > record.resetAt) {
+      hits.set(ip, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    record.count += 1;
+    if (record.count > max) {
+      return res.status(429).json({ error: message });
+    }
+    return next();
+  };
+}
+
+const apiLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  max: 300,
+  message: 'Muitas requisições em sequência. Aguarde alguns segundos e tente novamente.'
+});
+
+const authLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 40,
+  message: 'Muitas tentativas de autenticação. Aguarde alguns minutos e tente novamente.'
+});
 
 // Configuração do CORS
 app.use(cors());
+
+app.use('/api', apiLimiter);
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/register-club', authLimiter);
+app.use('/api/auth/google', authLimiter);
 
 // Desabilitar completamente cache de navegador para toda a API REST (evitar dados obsoletos em F5)
 app.use('/api', (req, res, next) => {

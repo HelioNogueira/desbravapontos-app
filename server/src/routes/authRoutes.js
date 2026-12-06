@@ -167,28 +167,25 @@ router.get('/google-client-id', async (req, res) => {
 });
 
 async function verifyGoogleToken(idToken) {
-  try {
-    const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
-    if (googleRes.ok) {
-      const payload = await googleRes.json();
-      return payload;
-    }
-  } catch (err) {
-    console.warn('Falha na chamada remota do Google Tokeninfo:', err.message);
+  const googleRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!googleRes.ok) {
+    throw new Error('Token de autenticação do Google inválido ou expirado.');
   }
 
-  try {
-    const parts = idToken.split('.');
-    if (parts.length === 3) {
-      const payloadStr = Buffer.from(parts[1], 'base64').toString('utf-8');
-      const payload = JSON.parse(payloadStr);
-      if (payload && payload.email) {
-        return payload;
-      }
-    }
-  } catch (_) {}
+  const payload = await googleRes.json();
+  if (!payload || !payload.email) {
+    throw new Error('Token do Google sem e-mail válido.');
+  }
+  if (payload.email_verified !== true && payload.email_verified !== 'true') {
+    throw new Error('Seu e-mail do Google ainda não foi verificado.');
+  }
 
-  throw new Error('Token de autenticação do Google inválido.');
+  const configuredClientId = process.env.GOOGLE_CLIENT_ID || (await getSetting('google_client_id', ''));
+  if (configuredClientId && payload.aud && payload.aud !== configuredClientId) {
+    throw new Error('Token do Google não pertence a este aplicativo.');
+  }
+
+  return payload;
 }
 
 router.post('/google', async (req, res) => {

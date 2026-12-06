@@ -8,6 +8,7 @@ import LoginModal from './components/LoginModal';
 import ProfileModal from './components/ProfileModal';
 import NotificationToast from './components/NotificationToast';
 import PixPaymentModal from './components/PixPaymentModal';
+import LegalModal from './components/LegalModal';
 import DashboardPage from './pages/DashboardPage';
 import AuctionPage from './pages/AuctionPage';
 import WalletPage from './pages/WalletPage';
@@ -58,6 +59,13 @@ function AppContent() {
   const [showProfile, setShowProfile] = useState(false);
   const [showPixModal, setShowPixModal] = useState(false);
   const [pixCopied, setPixCopied] = useState(false);
+  const [legalModal, setLegalModal] = useState({ open: false, tab: 'privacy' });
+  const [lgpdAck, setLgpdAck] = useState(() => localStorage.getItem('desbravapontos_lgpd_ack') === '1');
+
+  const handleAcceptLgpd = () => {
+    localStorage.setItem('desbravapontos_lgpd_ack', '1');
+    setLgpdAck(true);
+  };
 
   const pixKey = club?.pixKey || '92994020715';
   const whatsappNumber = club?.whatsapp || '5592994020715';
@@ -237,12 +245,55 @@ function AppContent() {
         </main>
       </div>
 
+      {/* Rodapé Legal (LGPD, Termos e Reembolso) */}
+      <footer className="border-t border-slate-900 py-4 px-4 pb-24 md:pb-4 text-center text-[11px] text-slate-500 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <span>© {new Date().getFullYear()} DesbravaPontos</span>
+        <button type="button" onClick={() => setLegalModal({ open: true, tab: 'privacy' })} className="hover:text-amber-400 underline transition">
+          Privacidade (LGPD)
+        </button>
+        <button type="button" onClick={() => setLegalModal({ open: true, tab: 'terms' })} className="hover:text-amber-400 underline transition">
+          Termos de Uso
+        </button>
+        <button type="button" onClick={() => setLegalModal({ open: true, tab: 'refund' })} className="hover:text-amber-400 underline transition">
+          Reembolso
+        </button>
+      </footer>
+
+      {/* Aviso discreto de Armazenamento Local Essencial (LGPD) */}
+      {!lgpdAck && (
+        <div className="fixed bottom-16 md:bottom-4 left-3 right-3 sm:left-auto sm:right-4 sm:max-w-md z-40 p-3.5 rounded-2xl bg-slate-900/95 border border-slate-700 shadow-2xl backdrop-blur-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-slate-300">
+          <span>
+            Usamos apenas armazenamento local essencial para manter sua sessão ativa (sem rastreamento).
+          </span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setLegalModal({ open: true, tab: 'privacy' })}
+              className="text-amber-400 hover:text-amber-300 font-semibold underline"
+            >
+              Saiba mais
+            </button>
+            <button
+              type="button"
+              onClick={handleAcceptLgpd}
+              className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition"
+            >
+              Entendi
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Barra de Navegação Inferior Nativa do Mobile */}
       {user && (
         <MobileBottomNav activeTab={activeTab} setActiveTab={handleNavigate} />
       )}
 
-      <LoginModal isOpen={showLogin} onClose={() => setShowLogin(false)} />
+      <LoginModal
+        isOpen={showLogin}
+        onClose={() => setShowLogin(false)}
+        onOpenLegal={(tab) => setLegalModal({ open: true, tab })}
+      />
       <ProfileModal isOpen={showProfile} onClose={() => setShowProfile(false)} />
       <PixPaymentModal
         isOpen={showPixModal}
@@ -250,6 +301,11 @@ function AppContent() {
         club={club}
         pixKey={pixKey}
         whatsappNumber={whatsappNumber}
+      />
+      <LegalModal
+        isOpen={legalModal.open}
+        onClose={() => setLegalModal((prev) => ({ ...prev, open: false }))}
+        initialTab={legalModal.tab}
       />
     </div>
   );

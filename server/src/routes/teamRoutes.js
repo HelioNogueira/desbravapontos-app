@@ -66,13 +66,17 @@ router.get('/:id', authMiddleware, async (req, res) => {
     LIMIT 20
   `, teamId, req.clubId);
 
+  const sanitizedMembers = req.user.role === 'participant'
+    ? members.map((m) => ({ ...m, email: m.id === req.user.id ? m.email : null }))
+    : members;
+
   return res.json({
     team: {
       ...team,
       members_count: members.length,
       total_points: totalPoints,
       total_wallet: totalWallet,
-      members,
+      members: sanitizedMembers,
       recent_history: recentHistory
     }
   });

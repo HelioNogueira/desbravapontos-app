@@ -19,8 +19,9 @@ import {
   ChevronLeft
 } from 'lucide-react';
 
-export default function LoginModal({ isOpen, onClose }) {
+export default function LoginModal({ isOpen, onClose, onOpenLegal }) {
   const { login, register, registerClub, loginWithGoogle } = useAuth();
+  const [lgpdAccepted, setLgpdAccepted] = useState(false);
 
   const [tab, setTab] = useState('login'); // 'login', 'register', 'register_club' ou 'complete_google'
   const tabRef = useRef(tab);
@@ -597,6 +598,22 @@ export default function LoginModal({ isOpen, onClose }) {
                 </div>
               )}
 
+              <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  required
+                  checked={lgpdAccepted}
+                  onChange={(e) => setLgpdAccepted(e.target.checked)}
+                  className="mt-0.5 accent-amber-500 rounded"
+                />
+                <span>
+                  Li e concordo com os{' '}
+                  <button type="button" onClick={() => onOpenLegal?.('terms')} className="text-amber-400 underline font-semibold">Termos de Uso</button>
+                  {' '}e a{' '}
+                  <button type="button" onClick={() => onOpenLegal?.('privacy')} className="text-amber-400 underline font-semibold">Política de Privacidade (LGPD)</button>.
+                </span>
+              </label>
+
               <button
                 type="submit"
                 disabled={loading}
@@ -811,6 +828,22 @@ export default function LoginModal({ isOpen, onClose }) {
               </>
             )}
 
+            <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                required
+                checked={lgpdAccepted}
+                onChange={(e) => setLgpdAccepted(e.target.checked)}
+                className="mt-0.5 accent-emerald-500 rounded"
+              />
+              <span>
+                Li e concordo com os{' '}
+                <button type="button" onClick={() => onOpenLegal?.('terms')} className="text-emerald-400 underline font-semibold">Termos de Uso</button>,{' '}
+                <button type="button" onClick={() => onOpenLegal?.('privacy')} className="text-emerald-400 underline font-semibold">Privacidade (LGPD)</button>{' '}e{' '}
+                <button type="button" onClick={() => onOpenLegal?.('refund')} className="text-emerald-400 underline font-semibold">Reembolso</button>.
+              </span>
+            </label>
+
             <button
               type="submit"
               disabled={loading}
@@ -1024,6 +1057,22 @@ export default function LoginModal({ isOpen, onClose }) {
                 </div>
               )}
             </div>
+
+            <label className="flex items-start gap-2 text-[11px] text-slate-300 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                required
+                checked={lgpdAccepted}
+                onChange={(e) => setLgpdAccepted(e.target.checked)}
+                className="mt-0.5 accent-amber-500 rounded"
+              />
+              <span>
+                Li e concordo com os{' '}
+                <button type="button" onClick={() => onOpenLegal?.('terms')} className="text-amber-400 underline font-semibold">Termos de Uso</button>
+                {' '}e a{' '}
+                <button type="button" onClick={() => onOpenLegal?.('privacy')} className="text-amber-400 underline font-semibold">Política de Privacidade (LGPD)</button>.
+              </span>
+            </label>
 
             <button
               type="submit"

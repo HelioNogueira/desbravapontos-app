@@ -32,7 +32,13 @@ router.get('/', authMiddleware, async (req, res) => {
 
   query += ' ORDER BY u.points_balance DESC, u.name ASC';
   const users = await db.all(query, ...params);
-  return res.json({ users });
+
+  // LGPD: participantes não veem e-mails de outros membros
+  const sanitized = req.user.role === 'participant'
+    ? users.map((u) => ({ ...u, email: u.id === req.user.id ? u.email : null }))
+    : users;
+
+  return res.json({ users: sanitized });
 });
 
 router.post('/', authMiddleware, requireRole('superadmin'), async (req, res) => {

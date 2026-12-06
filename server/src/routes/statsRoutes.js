@@ -77,7 +77,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
   }
 
   const topParticipants = (await db.all(`
-    SELECT u.id, u.name, u.email, u.points_balance,
+    SELECT u.id, u.name, u.points_balance,
            CASE WHEN u.total_points > 0 THEN u.total_points ELSE u.points_balance END as total_points,
            u.avatar,
            t.name as team_name, t.color as team_color
@@ -122,7 +122,7 @@ router.get('/rankings', authMiddleware, async (req, res) => {
   const { team_id } = req.query;
 
   let query = `
-    SELECT u.id, u.name, u.email, u.points_balance,
+    SELECT u.id, u.name, u.points_balance,
            CASE WHEN u.total_points > 0 THEN u.total_points ELSE u.points_balance END as total_points,
            u.avatar,
            t.id as team_id, t.name as team_name, t.color as team_color

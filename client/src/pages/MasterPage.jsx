@@ -117,20 +117,6 @@ export default function MasterPage() {
   };
 
   const handleDeleteClub = async (club) => {
-    if (!window.confirm(`Tem certeza que deseja EXCLUIR permanentemente o clube "${club.name}" (${club.join_code})? Todos os membros, unidades, pontos e leilões desse clube serão apagados e não poderão ser recuperados.`)) {
-      return;
-    }
-    setFeedback({ error: '', success: '' });
-    try {
-      const res = await api.deleteMasterClub(club.id);
-      setFeedback({ error: '', success: res.message });
-      loadClubs();
-    } catch (err) {
-      setFeedback({ error: err.message, success: '' });
-    }
-  };
-
-  const handleDeleteClub = async (club) => {
     if (!confirm(`ATENÇÃO: Deseja EXCLUIR PERMANENTEMENTE o clube "${club.name}" (${club.join_code}) e todos os seus membros, pontos e leilões? Essa ação não pode ser desfeita.`)) {
       return;
     }
